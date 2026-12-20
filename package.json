@@ -1,0 +1,18 @@
+{
+  "name": "clinic-booking-demo",
+  "version": "3.0.0",
+  "description": "Front-desk dashboard for a small clinic: schedule, bookings, clients, SMS reminders and weekly stats. Vanilla ES modules, zero dependencies.",
+  "private": true,
+  "type": "module",
+  "license": "MIT",
+  "engines": {
+    "node": ">=18"
+  },
+  "scripts": {
+    "start": "node scripts/serve.mjs --port 5173",
+    "test": "node --test tests/unit/*.test.js",
+    "test:e2e": "node scripts/run-e2e.mjs",
+    "check": "node scripts/check.mjs",
+    "dist": "node scripts/dist.mjs"
+  }
+}

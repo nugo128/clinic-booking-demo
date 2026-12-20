@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Clinic booking demo</title>
+<meta name="description" content="Clinic booking demo: an internal front-desk dashboard for a small private clinic. It shows today's appointments by doctor, lets staff book, move, cancel and check in patients, search clients with visit history, send simulated SMS reminders and view weekly stats. All data is sample data generated in the browser.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400..700&display=swap">
+<link rel="stylesheet" href="styles/tokens.css">
+<link rel="stylesheet" href="styles/base.css">
+<link rel="stylesheet" href="styles/layout.css">
+<link rel="stylesheet" href="styles/components/controls.css">
+<link rel="stylesheet" href="styles/components/pills.css">
+<link rel="stylesheet" href="styles/views/today.css">
+<link rel="stylesheet" href="styles/components/status-menu.css">
+<link rel="stylesheet" href="styles/views/clients.css">
+<link rel="stylesheet" href="styles/views/reminders.css">
+<link rel="stylesheet" href="styles/views/stats.css">
+<link rel="stylesheet" href="styles/components/dialogs.css">
+<link rel="stylesheet" href="styles/components/toast.css">
+<link rel="stylesheet" href="styles/motion.css">
+</head>
+<body>
+<a class="skip" href="#main" id="skip-link">Skip to content</a>
+<div class="app">
+  <aside class="sidebar">
+    <header class="app-header">
+      <div class="brand">
+        <svg class="brand-mark" viewBox="0 0 40 40" aria-hidden="true" focusable="false"><rect width="40" height="40" rx="11" fill="var(--primary)"/><path d="M20 30.5c-6.2-3.6-10-8.4-10-13.2A5.6 5.6 0 0 1 20 13.9a5.6 5.6 0 0 1 10 3.4c0 4.8-3.8 9.6-10 13.2z" fill="none" stroke="var(--on-primary)" stroke-width="2.4" stroke-linejoin="round"/><path d="M20 30.5V18.5M20 23l-3.4-2.6M20 25.6l3.4-2.6" fill="none" stroke="var(--on-primary)" stroke-width="2.2" stroke-linecap="round"/></svg>
+        <div class="brand-txt">
+          <h1>Linden Street Clinic</h1>
+          <p class="brand-sub">Sample data — demo only</p>
+        </div>
+      </div>
+    </header>
+    <nav class="app-nav" aria-label="Main">
+      <a class="nav-link" id="nav-today" href="#today" data-route="today"><span class="nav-ico" data-icon="calendar"></span><span class="nav-txt">Today</span><kbd class="nav-kbd" aria-hidden="true">1</kbd></a>
+      <a class="nav-link" id="nav-clients" href="#clients" data-route="clients"><span class="nav-ico" data-icon="users"></span><span class="nav-txt">Clients</span><kbd class="nav-kbd" aria-hidden="true">2</kbd></a>
+      <a class="nav-link" id="nav-reminders" href="#reminders" data-route="reminders"><span class="nav-ico" data-icon="message"></span><span class="nav-txt">Reminders</span><kbd class="nav-kbd" aria-hidden="true">3</kbd></a>
+      <a class="nav-link" id="nav-stats" href="#stats" data-route="stats"><span class="nav-ico" data-icon="chart"></span><span class="nav-txt">Stats</span><kbd class="nav-kbd" aria-hidden="true">4</kbd></a>
+    </nav>
+    <div class="header-actions">
+      <button type="button" class="btn btn-ghost side-btn" id="theme-btn" data-action="theme"></button>
+      <button type="button" class="btn btn-ghost side-btn" id="reset-btn" data-action="reset" aria-label="Reset demo data"><span class="side-ico" data-icon="reset"></span><span class="hide-phone">Reset demo data</span></button>
+      <button type="button" class="btn btn-ghost side-btn hide-phone" id="shortcuts-btn" data-action="shortcuts" aria-haspopup="dialog"><span class="side-ico" data-icon="keyboard"></span><span>Shortcuts</span><kbd aria-hidden="true">?</kbd></button>
+    </div>
+    <footer class="app-footer">
+      <span class="dot" aria-hidden="true"></span><span id="storage-note">Your changes are saved in this browser.</span>
+    </footer>
+  </aside>
+  <main id="main" tabindex="-1">
+    <div id="view"><p class="muted">Loading the front desk…</p></div>
+  </main>
+</div>
+
+<div id="status-menu" class="menu" role="menu" aria-label="Change status" hidden></div>
+
+<dialog id="booking-dialog" class="dlg" aria-labelledby="bk-title">
+  <form id="booking-form" class="dlg-inner" novalidate>
+    <div class="dlg-head">
+      <h2 id="bk-title">New booking</h2>
+      <button type="button" class="icon-btn" data-action="close-dialog" data-id="booking-dialog" aria-label="Close" data-icon="x"></button>
+    </div>
+    <div class="dlg-body">
+      <div id="bk-errors" class="err-summary" role="alert" tabindex="-1" hidden></div>
+      <div id="bk-status-row" class="status-row" hidden><span class="muted">Current status</span><span id="bk-status"></span></div>
+      <fieldset class="fs">
+        <legend>Client</legend>
+        <div class="radios">
+          <label for="bk-mode-existing"><input type="radio" name="bk-client-mode" id="bk-mode-existing" value="existing" checked> Existing client</label>
+          <label for="bk-mode-new"><input type="radio" name="bk-client-mode" id="bk-mode-new" value="new"> New client</label>
+        </div>
+        <div id="bk-existing" class="field">
+          <label for="bk-client-filter">Find client</label>
+          <input type="text" id="bk-client-filter" placeholder="Type a name or phone" autocomplete="off" aria-controls="bk-client">
+          <label for="bk-client" class="sr-only">Client</label>
+          <select id="bk-client" size="5" aria-describedby="bk-client-error"></select>
+          <p class="field-error" id="bk-client-error" hidden></p>
+        </div>
+        <div id="bk-new" class="form-grid" hidden>
+          <div class="field"><label for="bk-first">First name</label><input id="bk-first" maxlength="60" autocomplete="off" aria-describedby="bk-first-error"><p class="field-error" id="bk-first-error" hidden></p></div>
+          <div class="field"><label for="bk-last">Last name</label><input id="bk-last" maxlength="60" autocomplete="off" aria-describedby="bk-last-error"><p class="field-error" id="bk-last-error" hidden></p></div>
+          <div class="field span2"><label for="bk-phone">Mobile phone</label><input id="bk-phone" type="tel" inputmode="tel" autocomplete="off" placeholder="(415) 555-0142" aria-describedby="bk-phone-error"><p class="field-error" id="bk-phone-error" hidden></p></div>
+        </div>
+      </fieldset>
+      <div class="form-grid">
+        <div class="field span2"><label for="bk-service">Service</label><select id="bk-service" aria-describedby="bk-service-error"></select><p class="field-error" id="bk-service-error" hidden></p></div>
+        <div class="field span2"><label for="bk-doctor">Doctor</label><select id="bk-doctor" aria-describedby="bk-doctor-error"></select><p class="field-error" id="bk-doctor-error" hidden></p></div>
+        <div class="field"><label for="bk-date">Date</label><input id="bk-date" type="date" aria-describedby="bk-date-error"><p class="field-error" id="bk-date-error" hidden></p></div>
+        <div class="field"><label for="bk-time">Time</label><select id="bk-time" aria-describedby="bk-time-hint bk-time-error"></select><p class="field-error" id="bk-time-error" hidden></p></div>
+        <p class="move-hint span2" id="bk-move-hint" hidden>Only confirmed appointments can be moved. Change the status to Confirmed first.</p>
+        <p class="hint span2 muted" id="bk-time-hint" style="font-size:13px;margin-top:-6px"></p>
+        <div class="field span2"><label for="bk-notes">Notes <span class="muted" style="font-weight:400">(optional)</span></label><textarea id="bk-notes" maxlength="300" rows="3" aria-describedby="bk-notes-count"></textarea><p class="counter" id="bk-notes-count">0 / 300</p></div>
+      </div>
+    </div>
+    <div class="dlg-foot">
+      <button type="button" class="btn btn-danger" id="bk-cancel-appt" data-action="bk-cancel-appt" hidden>Cancel appointment</button>
+      <button type="button" class="btn btn-secondary" id="bk-restore" data-action="bk-restore" hidden>Restore</button>
+      <span class="spacer"></span>
+      <button type="button" class="btn btn-ghost" data-action="close-dialog" data-id="booking-dialog">Discard</button>
+      <button type="submit" class="btn btn-primary" id="bk-save">Save booking</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="confirm-dialog" class="dlg" aria-labelledby="cf-title" aria-describedby="cf-text">
+  <form id="confirm-form" class="dlg-inner" novalidate>
+    <div class="dlg-head">
+      <h2 id="cf-title">Reset demo data</h2>
+      <button type="button" class="icon-btn" data-action="close-dialog" data-id="confirm-dialog" aria-label="Close" data-icon="x"></button>
+    </div>
+    <div class="dlg-body"><p id="cf-text">Reset all changes? Sample data will be regenerated for today.</p></div>
+    <div class="dlg-foot">
+      <span class="spacer"></span>
+      <button type="button" class="btn btn-secondary" id="cf-keep" data-action="close-dialog" data-id="confirm-dialog">Keep my changes</button>
+      <button type="submit" class="btn btn-danger" id="cf-reset">Reset</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="shortcuts-dialog" class="dlg" aria-labelledby="sc-title">
+  <div class="dlg-inner">
+    <div class="dlg-head">
+      <h2 id="sc-title">Keyboard shortcuts</h2>
+      <button type="button" class="icon-btn" id="sc-close" data-action="close-dialog" data-id="shortcuts-dialog" aria-label="Close" data-icon="x"></button>
+    </div>
+    <div class="dlg-body">
+      <table class="kbd-table">
+        <tbody>
+          <tr><td><kbd>n</kbd></td><td>New booking</td></tr>
+          <tr><td><kbd>t</kbd></td><td>Go to today</td></tr>
+          <tr><td><kbd>[</kbd> <kbd>]</kbd></td><td>Previous / next day (Today view)</td></tr>
+          <tr><td><kbd>1</kbd>–<kbd>4</kbd></td><td>Today, Clients, Reminders, Stats</td></tr>
+          <tr><td><kbd>/</kbd></td><td>Search clients</td></tr>
+          <tr><td><kbd>?</kbd></td><td>Show this list</td></tr>
+          <tr><td><kbd>Ctrl</kbd> <kbd>Z</kbd></td><td>Undo the last change (<kbd>⌘</kbd> <kbd>Z</kbd> on Mac)</td></tr>
+          <tr><td><kbd>Esc</kbd></td><td>Close a dialog or menu</td></tr>
+        </tbody>
+      </table>
+      <p class="muted" style="font-size:14px">Shortcuts are ignored while you type in a field.</p>
+    </div>
+  </div>
+</dialog>
+
+<div class="toasts" id="toast-status" role="status" aria-live="polite"></div>
+<div class="toasts" id="toast-alert" role="alert"></div>
+
+<script>if (location.protocol === 'file:') document.getElementById('view').textContent = 'This app uses JavaScript modules. In a terminal run: npm start';</script>
+<script type="module" src="src/main.js"></script>
+</body>
+</html>
